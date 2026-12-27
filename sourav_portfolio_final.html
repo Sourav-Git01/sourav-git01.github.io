@@ -466,9 +466,53 @@
     color: #0A66C2;
     transform: translateY(-2px);
 }
+
+
+    /* MINIMAL INTRO — centred name, positioning line, and greetings */
+    body.intro-lock{overflow:hidden}
+    .intro-screen{
+      position:fixed;inset:0;z-index:2000;background:#080808;color:#fff;
+      display:flex;align-items:center;justify-content:center;overflow:hidden;
+      transition:transform .95s cubic-bezier(.77,0,.18,1),visibility .95s;
+    }
+    .intro-screen.is-leaving{transform:translateY(-105%);visibility:hidden;pointer-events:none}
+    .intro-inner{width:100%;height:100%;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}
+    .intro-center{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+    .intro-name{
+      font:600 clamp(30px,5.2vw,66px)/1.05 'Space Grotesk',sans-serif;
+      letter-spacing:-.055em;color:#f5f5f5;opacity:0;
+      animation:introName .7s .12s cubic-bezier(.2,.8,.2,1) forwards;
+    }
+    .intro-sub{
+      margin-top:12px;font:400 clamp(10px,1.15vw,13px) 'DM Sans',sans-serif;
+      letter-spacing:.16em;text-transform:uppercase;color:#929292;
+      opacity:0;animation:introSub .55s .42s ease forwards;
+    }
+    .intro-greeting-wrap{margin-top:27px;min-height:1.5em;display:flex;align-items:center;justify-content:center}
+    .intro-greeting{min-height:1.3em;font:500 clamp(23px,3.5vw,38px)/1.2 'Space Grotesk',sans-serif;letter-spacing:-.035em;color:#e8e8e8;opacity:0}
+    .intro-greeting span{color:#d8ff45}
+    @keyframes introName{from{opacity:0;transform:translateY(14px);filter:blur(5px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+    @keyframes introSub{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes introGreeting{0%{opacity:0;transform:translateY(8px);filter:blur(3px)}20%,78%{opacity:1;transform:translateY(0);filter:blur(0)}100%{opacity:0;transform:translateY(-6px);filter:blur(2px)}}
+    @media(max-width:600px){.intro-name{letter-spacing:-.045em}.intro-sub{letter-spacing:.1em;line-height:1.6}}
+    @media(prefers-reduced-motion:reduce){.intro-screen{transition:none}.intro-name,.intro-sub{animation:none;opacity:1;transform:none;filter:none}.intro-greeting{opacity:1}}
+
   </style>
 </head>
-<body>
+<body class="intro-lock">
+
+  <div class="intro-screen" id="introScreen" aria-label="Welcome to Sourav Sharma's portfolio">
+    <div class="intro-inner">
+      <div class="intro-center">
+        <h1 class="intro-name">Sourav Sharma</h1>
+        <p class="intro-sub">Solving business problems using data</p>
+        <div class="intro-greeting-wrap">
+          <div class="intro-greeting" id="introGreeting" aria-live="polite">Hello<span>.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
 
   <header class="hero" id="home">
     <div class="hero-card">
@@ -950,6 +994,57 @@ if (kpiContainer) {
     document.getElementById('closeDetail').addEventListener('click',closeModal);
     modal.addEventListener('click',(event)=>{ if(event.target===modal) closeModal(); });
     document.addEventListener('keydown',(event)=>{ if(event.key==='Escape' && modal.classList.contains('open')) closeModal(); });
+
+
+    // Short, quick multilingual welcome sequence, followed by an upward reveal.
+    (function runPortfolioIntro(){
+      const screen = document.getElementById('introScreen');
+      const greeting = document.getElementById('introGreeting');
+      if (!screen || !greeting) return;
+
+      const greetings = ['Hello', 'Hola', 'नमस्ते', '你好'];
+      let index = 0;
+      let finished = false;
+      let interval;
+
+      const showGreeting = () => {
+        greeting.innerHTML = greetings[index] + '<span>.</span>';
+        greeting.style.animation = 'none';
+        void greeting.offsetWidth;
+        greeting.style.animation = 'introGreeting .72s ease both';
+        index += 1;
+      };
+
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        if (interval) window.clearInterval(interval);
+        screen.classList.add('is-leaving');
+        document.body.classList.remove('intro-lock');
+        window.setTimeout(() => screen.remove(), 1000);
+      };
+
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        finish();
+        return;
+      }
+
+      window.setTimeout(() => {
+        if (finished) return;
+        showGreeting();
+        interval = window.setInterval(() => {
+          if (index < greetings.length) showGreeting();
+          else {
+            window.clearInterval(interval);
+            window.setTimeout(finish, 220);
+          }
+        }, 480);
+      }, 760);
+
+      // Fallback if browser timers are throttled.
+      window.setTimeout(finish, 6000);
+    })();
+
   </script>
 </body>
 </html>
